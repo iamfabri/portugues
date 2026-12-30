@@ -1,0 +1,120 @@
+---
+import { Image } from 'astro:assets';
+import teacher from '../assets/teacher.jpg';
+import AreaIcon from '../components/AreaIcon.astro';
+import HeroArt from '../components/HeroArt.astro';
+import Layout from '../layouts/Layout.astro';
+import { areas, hasContent } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
+import { allLevelIds, levelLabel, levels } from '../lib/levels';
+import { brand } from '../lib/site';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons();
+const featured = lessons.find((lesson) => lesson.data.featured) ?? lessons[0];
+const visibleAreas = areas.filter((area) => hasContent(area.id, lessons));
+---
+
+<Layout section="inicio" title="Português explicado sem enrolação" description="Gramática, texto, redação e literatura explicados de um jeito direto, com exercícios corrigidos na hora e ficha para imprimir.">
+  <section class="hero paper">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Português do fundamental ao médio</p>
+        <h1>Sem decoreba: entenda e <span class="marker">pratique</span>.</h1>
+        <p class="lead">Aulas curtas, exemplos do dia a dia e exercícios corrigidos na hora. No seu ritmo e sem cadastro.</p>
+        <form class="search-bar" role="search" action={url('busca/')} data-home-search>
+          <label for="home-q">Buscar uma aula</label>
+          <div>
+            <input id="home-q" type="search" autocomplete="off" enterkeyhint="search" />
+            <button type="submit">Buscar</button>
+          </div>
+        </form>
+        <div class="actions">
+          {featured && <a class="button" href={url(`aulas/${featured.id}/`)}>Ver a aula de {featured.data.title}</a>}
+          <a class="button secondary" href={url('gramatica/')}>Ver a gramática</a>
+          <a class="button secondary" href={url('nivelamento/')}>Testar meu nível</a>
+        </div>
+      </div>
+      <HeroArt />
+    </div>
+  </section>
+
+  {featured && (
+    <section class="container featured" aria-labelledby="destaque">
+      <div class="featured-body">
+        <p class="eyebrow">Aula em destaque</p>
+        <h2 id="destaque">{featured.data.title}</h2>
+        <p>{featured.data.description}</p>
+        <ul class="chips">
+          <li>{levelLabel(featured.data.level)}</li>
+          <li>Cerca de {featured.data.minutes} minutos</li>
+          <li>{featured.data.exercises.length} exercícios</li>
+        </ul>
+        <a class="button light" href={url(`aulas/${featured.id}/`)}>Abrir a aula <span aria-hidden="true">→</span></a>
+      </div>
+    </section>
+  )}
+
+  <section class="container block" aria-labelledby="areas">
+    <h2 id="areas">Explore por área</h2>
+    <p class="section-lead">Escolha o que você precisa estudar.</p>
+    <ul class="cards">
+      {visibleAreas.map((area) => (
+        <li class="card card-active">
+          <AreaIcon area={area.id} />
+          <h3>{area.title}</h3>
+          <p>{area.summary}</p>
+          <a class="card-link" href={url(`${area.id}/`)}>Ver {area.title.toLowerCase()} <span aria-hidden="true">→</span></a>
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="container block" aria-labelledby="niveis">
+    <h2 id="niveis">Ou siga pelo nível</h2>
+    <p class="section-lead">Do 1º ano ao fim do ensino médio: um começo para as crianças e três níveis.</p>
+    <ol class="path path-levels">
+      {allLevelIds.filter((id) => lessons.some((lesson) => lesson.data.level === id)).map((id) => (
+        <li class="available">
+          <div class="path-card">
+            <h3><a href={`${url('niveis/')}#nivel-${id}`}>{levelLabel(id)}</a></h3>
+            <p>{levels[id].summary}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+    <p>Professor? Veja as aulas <a href={url('bncc/')}>por habilidade da BNCC</a>.</p>
+  </section>
+
+  <section class="band paper" aria-labelledby="como">
+    <div class="container">
+      <h2 id="como">Como estudar aqui</h2>
+      <ol class="steps">
+        <li><h3>Leia</h3><p>A explicação é curta e vai ao ponto, com exemplo para cada regra.</p></li>
+        <li><h3>Pratique</h3><p>Responda aos exercícios no fim da aula e veja por que acertou ou errou.</p></li>
+        <li><h3>Revise</h3><p>Volte aos erros comuns e ao resumo, depois refaça os exercícios.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="container block teacher" aria-labelledby="quem">
+    <Image class="teacher-photo" src={teacher} alt="Fabrício Figueiredo" width={448} height={448} fit="cover" />
+    <div>
+      <h2 id="quem">Quem ensina</h2>
+      <p>Sou Fabrício Figueiredo, o {brand.name}, de Varginha, Minas Gerais. Sou professor desde 2017.</p>
+      <p>Criei o portal porque ensinar quem quer aprender é uma das coisas de que mais gosto.</p>
+      <p><a href={url('sobre/')}>Sobre o portal</a></p>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  // Goes to the search page with the words after the "#", so they are not sent to the server.
+  // The field has no name, so a form sent without this script does not carry them either.
+  const form = document.querySelector<HTMLFormElement>('[data-home-search]');
+  form?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const query = form.querySelector('input')!.value.trim();
+    location.assign(query ? `${form.action}#${new URLSearchParams({ q: query })}` : form.action);
+  });
+</script>

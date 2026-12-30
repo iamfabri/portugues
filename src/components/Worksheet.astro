@@ -1,0 +1,63 @@
+---
+import type { Exercise, Lesson } from '../lib/lesson-schema';
+import Passage from './Passage.astro';
+
+interface Props {
+  title: string;
+  level: string;
+  exercises: Exercise[];
+  passage?: Lesson['passage'];
+}
+
+const { title, level, exercises, passage } = Astro.props;
+
+// The key adds its own full stop, so answers that are whole sentences lose theirs.
+// A question or an exclamation keeps its mark and gets no full stop after it.
+// Sentences and phrases are capitalised; a letter or a single word is printed as typed,
+// since its case can be the point of the question. What fills a blank takes a capital only when
+// the blank opens a sentence; a blank that closes the question is just the place for the answer.
+const opensSentence = (question: string) => /(^|[.?!…:]”?)\s*[“"]?___(?!\.?”?$)/.test(question);
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+const answerOf = (exercise: Exercise) => {
+  const answer = exercise.type === 'choice' ? exercise.answer : exercise.answers[0]!;
+  if (exercise.question.includes('___')) {
+    const fill = answer.length > 1 ? answer.replace(/\.$/, '') : answer;
+    return opensSentence(exercise.question) ? capital(fill) : fill;
+  }
+  if (answer.length < 2 || !(answer.endsWith('.') || answer.includes(' '))) return answer;
+  const text = answer.replace(/\.$/, '');
+  return capital(text);
+};
+// An answer that ends in a comma or the like goes in quotes, so the full stop stays apart from it.
+const shown = (answer: string) => (/[,;:]$/.test(answer) ? `“${answer}”` : answer);
+const stopOf = (answer: string) => (/^[.?!]$|[?!…]”?$|\.”$/.test(answer) ? '' : '.');
+---
+
+<!-- Only reaches paper: the exercises on their own, then the answers on a separate page. -->
+<div class="worksheet" data-worksheet>
+  <h2>{title} ({level})</h2>
+  <p class="worksheet-name">Nome: ______________________________ Data: ___/___/______</p>
+  {passage && <Passage passage={passage} />}
+  <ol>
+    {exercises.map((exercise) => (
+      <li>
+        <p>{exercise.question}</p>
+        {exercise.type === 'choice' ? (
+          <p>{exercise.options.map((option) => <span class="worksheet-option">(&nbsp;&nbsp;) {option}</span>)}</p>
+        ) : (
+          <p>______________________________________________</p>
+        )}
+      </li>
+    ))}
+  </ol>
+  <div class="worksheet-key">
+    <h2>Gabarito: {title}</h2>
+    <ol>
+      {exercises.map((exercise) => (
+        <li>
+          <strong>{shown(answerOf(exercise))}</strong>{stopOf(answerOf(exercise))} {exercise.explanation}
+        </li>
+      ))}
+    </ol>
+  </div>
+</div>

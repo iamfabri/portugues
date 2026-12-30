@@ -1,0 +1,51 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { areas } from '../../lib/areas';
+import { getPublishedLessons } from '../../lib/lessons';
+import { schoolYearIds, schoolYearName, schoolYearSlug } from '../../lib/school-years';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const lessons = await getPublishedLessons();
+  return schoolYearIds
+    .filter((id) => lessons.some((lesson) => lesson.data.years.includes(id)))
+    .map((id) => ({ params: { ano: schoolYearSlug(id) }, props: { id } }));
+}
+
+const { id } = Astro.props;
+const lessons = (await getPublishedLessons()).filter((lesson) => lesson.data.years.includes(id));
+const groups = areas
+  .map((area) => ({ ...area, lessons: lessons.filter((lesson) => lesson.data.area === area.id) }))
+  .filter((area) => area.lessons.length > 0);
+const name = schoolYearName(id);
+---
+
+<Layout section="anos" title={`Português: ${name}`} description={`Aulas de português com exercícios para o ${id <= 9 ? name : `ensino médio, ${id - 9}ª série`}.`}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>Português: {name}</h1>
+      {id <= 2 && <p>Nesta idade a criança ainda está aprendendo a ler: faça as aulas junto com ela.</p>}
+      {id >= 10 && <p>O Currículo Referência de Minas Gerais não divide o português do ensino médio por série. A divisão daqui segue um costume comum nas escolas; na sua, pode ser outra.</p>}
+      <p class="lead"><a href={url('anos/')}>Ver outros anos</a></p>
+    </div>
+  </header>
+
+  <div class="container narrow block path-groups">
+    {groups.map((area) => (
+      <section aria-labelledby={area.id}>
+        <h2 id={area.id}>{area.title}</h2>
+        <ol class="path">
+          {area.lessons.map((lesson) => (
+            <li class="available">
+              <div class="path-card">
+                <h3><a href={url(`aulas/${lesson.id}/`)}>{lesson.data.title}</a></h3>
+                <p>{lesson.data.description}</p>
+                <p class="meta">Cerca de {lesson.data.minutes} minutos</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Layout>

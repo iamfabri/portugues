@@ -1,0 +1,37 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { brand } from '../lib/site';
+import { url } from '../lib/url';
+---
+
+<Layout section="privacidade" title="Privacidade" description={`Privacidade no ${brand.name}: o que o portal guarda no seu navegador e o que não é coletado nas aulas e nos exercícios.`}>
+  <div class="container narrow block prose">
+  <h1>Privacidade</h1>
+  <p>Última atualização: <time datetime="2026-12-27">27/12/2026</time>.</p>
+
+  <h2>Quem é o responsável</h2>
+  <p>O portal é mantido por Fabrício Figueiredo (Fessor Fabrício).</p>
+
+  <h2>O que este portal faz</h2>
+  <ul>
+    <li>Não pede cadastro, login nem dados pessoais.</li>
+    <li>Não usa cookies nem anúncios. Para contar as visitas, usa o Cloudflare Web Analytics, que recebe dados técnicos do acesso, como a página, de onde a pessoa veio, o país, o navegador e o tipo de aparelho.</li>
+    <li>Corrige os exercícios no seu navegador. As respostas não são enviadas nem salvas.</li>
+    <li>Faz a busca de aulas no seu navegador. O que você digita nela não é enviado nem salvo pelo portal.</li>
+    <li>Se você usar o botão de tema claro ou escuro, a escolha fica salva só no seu navegador (armazenamento local). Ela não é enviada a ninguém. Para apagar essa escolha, limpe os dados do site no seu navegador.</li>
+  </ul>
+
+  <h2>Quando você me escreve</h2>
+  <p>Se você mandar um e-mail, uso o seu endereço e a mensagem só para responder. O e-mail passa pelo Gmail, que é um serviço do Google. Para pedir que a conversa seja apagada, escreva para o mesmo endereço, que está na página <a href={url('contato/')}>Contato</a>.</p>
+
+  <h2>Hospedagem</h2>
+  <p>O portal é hospedado no GitHub Pages, e o GitHub registra o endereço IP de quem visita, por motivos de segurança.</p>
+  <p><a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Declaração de privacidade do GitHub</a></p>
+
+  <h2>Links para outros sites</h2>
+  <p>Alguns links levam a páginas fora deste portal. Nelas valem as regras de privacidade de cada site.</p>
+
+  <h2>Mudanças</h2>
+  <p>Se isso mudar, esta página será atualizada antes.</p>
+  </div>
+</Layout>

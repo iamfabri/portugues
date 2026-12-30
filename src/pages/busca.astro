@@ -1,0 +1,91 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { areas } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
+import { url } from '../lib/url';
+
+const items = (await getPublishedLessons()).map((lesson) => {
+  const area = areas.find((entry) => entry.id === lesson.data.area)!;
+  const group = area.groups.find((entry) => entry.id === lesson.data.group);
+  const subject = [area.title, group?.name].filter(Boolean).join(' · ');
+  // Section headings are searched too, so a topic taught inside a lesson is found.
+  // Headings every lesson has are left out, or they would match all of them.
+  const headings = [...(lesson.body ?? '').matchAll(/^##+ (.+)$/gm)]
+    .map((match) => match[1]!.replace(/<[^>]+>/g, '').trim())
+    .filter((heading) => heading !== 'Resumo' && heading !== 'Erros comuns');
+  return { lesson, subject, text: [lesson.data.description, subject, ...headings].join(' ') };
+});
+---
+
+<Layout section="busca" title="Buscar aulas" description="Procure uma aula de português pelo título, pelo assunto ou por uma palavra do resumo.">
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>Buscar aulas</h1>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    <noscript><p class="notice">A busca precisa de JavaScript. Abaixo estão todas as aulas.</p></noscript>
+    <form class="search-bar" role="search" data-search>
+      <label for="q">O que você quer estudar?</label>
+      <input id="q" type="search" autocomplete="off" enterkeyhint="search" />
+    </form>
+    <p class="meta" role="status" data-count></p>
+    <ul class="search-results">
+      {items.map(({ lesson, subject, text }) => (
+        <li class="path-card" data-title={lesson.data.title} data-text={text}>
+          <h2><a href={url(`aulas/${lesson.id}/`)}>{lesson.data.title}</a></h2>
+          <p>{lesson.data.description}</p>
+          <p class="meta">{subject}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>
+
+<script>
+  import { searchScore } from '../lib/search';
+
+  const form = document.querySelector<HTMLFormElement>('form[data-search]')!;
+  const input = form.querySelector<HTMLInputElement>('input')!;
+  const count = document.querySelector<HTMLElement>('[data-count]')!;
+  const list = document.querySelector<HTMLElement>('.search-results')!;
+  const items = [...list.querySelectorAll<HTMLElement>('li')];
+
+  const search = () => {
+    const query = input.value.trim();
+    const found = items
+      .map((item, index) => ({ item, index, score: searchScore(query, item.dataset.title!, item.dataset.text!) }))
+      .sort((a, b) => b.score - a.score || a.index - b.index);
+    for (const { item, score } of found) {
+      item.hidden = score === 0;
+      list.append(item);
+    }
+    const total = found.filter((entry) => entry.score > 0).length;
+    count.textContent =
+      total === 0 ? 'Nenhuma aula encontrada. Tente outra palavra.' : `${total} ${total === 1 ? 'aula' : 'aulas'}`;
+  };
+
+  // The words stay after the "#", which the browser never sends to the server.
+  const fromAddress = () => new URLSearchParams(location.hash.slice(1)).get('q') ?? '';
+
+  input.addEventListener('input', () => {
+    search();
+    const query = input.value.trim();
+    history.replaceState(null, '', query ? `#${new URLSearchParams({ q: query })}` : location.pathname);
+  });
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    input.blur();
+  });
+  window.addEventListener('hashchange', () => {
+    // Other anchors, such as the skip link, keep what was typed.
+    if (location.hash && !location.hash.startsWith('#q=')) return;
+    input.value = fromAddress();
+    search();
+  });
+
+  input.value = fromAddress();
+  search();
+  if (!input.value) input.focus();
+</script>

@@ -1,0 +1,12 @@
+---
+interface Props {
+  passage: { title: string; paragraphs: string[] };
+}
+
+const { passage } = Astro.props;
+---
+
+<div class="passage">
+  <p class="passage-title">{passage.title}</p>
+  {passage.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+</div>

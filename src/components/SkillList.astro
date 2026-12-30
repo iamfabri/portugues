@@ -1,0 +1,23 @@
+---
+import { skillTexts, type SkillCode } from '../lib/curriculum';
+
+interface Props {
+  codes: readonly SkillCode[];
+}
+
+const { codes } = Astro.props;
+---
+
+{codes.length > 0 && (
+  <details class="skills">
+    <summary>Habilidades da BNCC</summary>
+    <dl>
+      {codes.map((code) => (
+        <div>
+          <dt>{code}</dt>
+          <dd>{skillTexts[code]}</dd>
+        </div>
+      ))}
+    </dl>
+  </details>
+)}

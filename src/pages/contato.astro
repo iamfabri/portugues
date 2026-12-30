@@ -1,0 +1,43 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { brand } from '../lib/site';
+
+const email = 'contato.iamfabri@gmail.com';
+---
+
+<Layout section="contato" title="Contato" description={`Achou um erro no ${brand.name}? Veja como avisar por e-mail.`}>
+  <div class="container narrow block prose">
+  <h1>Contato</h1>
+  <h2>Achou um erro?</h2>
+  <p>Avise-me, que corrijo o mais rápido possível. Diga em qual página está e o que parece errado.</p>
+  <p class="email-line">
+    <a href={`mailto:${email}?subject=${encodeURIComponent('Erro no site de português')}`}>{email}</a>
+    <button type="button" class="secondary" data-copy={email} hidden>Copiar</button>
+    <span class="visually-hidden" role="status"></span>
+  </p>
+  </div>
+</Layout>
+
+<script>
+  // The button only shows up when it can do its job.
+  const button = document.querySelector<HTMLButtonElement>('[data-copy]')!;
+  const status = button.parentElement!.querySelector('[role="status"]')!;
+  if (navigator.clipboard) button.hidden = false;
+  let timer: number | undefined;
+  button.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+    } catch {
+      getSelection()?.selectAllChildren(button.parentElement!.querySelector('a')!);
+      status.textContent = 'Não foi possível copiar. O endereço está selecionado.';
+      return;
+    }
+    button.textContent = 'Copiado!';
+    status.textContent = 'Endereço copiado.';
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      button.textContent = 'Copiar';
+      status.textContent = '';
+    }, 2000);
+  });
+</script>

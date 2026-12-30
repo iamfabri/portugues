@@ -1,0 +1,45 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { skillCodes, skillTexts } from '../lib/curriculum';
+import { getPublishedLessons } from '../lib/lessons';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons();
+const stages = [
+  { id: 'fundamental', name: 'Ensino fundamental (1º ao 9º ano)', prefix: 'EF' },
+  { id: 'medio', name: 'Ensino médio', prefix: 'EM' },
+].map((stage) => ({
+  ...stage,
+  skills: [...skillCodes]
+    .sort()
+    .filter((code) => code.startsWith(stage.prefix))
+    .map((code) => ({ code, text: skillTexts[code], lessons: lessons.filter((lesson) => lesson.data.skills.includes(code)) }))
+    .filter((skill) => skill.lessons.length > 0),
+}));
+---
+
+<Layout section="bncc" title="Aulas de português por habilidade da BNCC" description="Encontre a aula de Língua Portuguesa pelo código da habilidade da BNCC, do 1º ano ao ensino médio.">
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>Aulas por habilidade da BNCC</h1>
+      <p class="lead">As habilidades da Base Nacional Comum Curricular trabalhadas nas aulas, com o texto como está no documento oficial e as aulas de cada uma, no todo ou em parte. Alguns códigos valem para mais de um ano: EF35 (3º ao 5º), EF67 (6º e 7º), EF69 (6º ao 9º) e EF89 (8º e 9º).</p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    {stages.filter((stage) => stage.skills.length > 0).map((stage) => (
+      <section aria-labelledby={stage.id}>
+        <h2 class="group-title" id={stage.id}>{stage.name}</h2>
+        {stage.skills.map((skill) => (
+          <details class="level-area" id={skill.code}>
+            <summary>{skill.code} · {skill.lessons[0]!.data.title}{skill.lessons.length > 1 && ` e mais ${skill.lessons.length - 1}`}</summary>
+            <p>{skill.text}</p>
+            <ul>
+              {skill.lessons.map((lesson) => <li><a href={url(`aulas/${lesson.id}/`)}>{lesson.data.title}</a></li>)}
+            </ul>
+          </details>
+        ))}
+      </section>
+    ))}
+  </div>
+</Layout>

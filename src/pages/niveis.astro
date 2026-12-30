@@ -1,0 +1,52 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { areas } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
+import { allLevelIds, levels } from '../lib/levels';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons();
+const byLevel = allLevelIds.map((id) => ({
+  id,
+  ...levels[id],
+  areas: areas
+    .map((area) => ({ ...area, lessons: lessons.filter((lesson) => lesson.data.area === area.id && lesson.data.level === id) }))
+    .filter((area) => area.lessons.length > 0),
+})).filter((level) => level.areas.length > 0);
+---
+
+<Layout section="niveis" title="Aulas por nível" description="As aulas de português em um começo e três níveis, do 1º ano do fundamental ao fim do ensino médio.">
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>Aulas por nível</h1>
+      <p class="lead">Do 1º ano ao fim do ensino médio. Do 1º ao 5º ano, vá direto ao Começo. Do 6º ano em diante, se não souber por onde começar, <a href={url('nivelamento/')}>faça o teste de nivelamento</a>.</p>
+    </div>
+  </header>
+
+  <div class="container narrow block">
+    <nav class="level-nav" aria-label="Ir para um nível">
+      {byLevel.map((level) => <a href={`#nivel-${level.id}`}>{level.name}</a>)}
+    </nav>
+    {byLevel.map((level) => (
+      <section class="level-section path-groups" aria-labelledby={`nivel-${level.id}`}>
+        <h2 class="group-title" id={`nivel-${level.id}`}>{level.name} · {level.stage}</h2>
+        <p class="meta">{level.summary}</p>
+        {level.areas.map((area) => (
+          <>
+            <h3>{area.title}</h3>
+            <ol class="path">
+              {area.lessons.map((lesson) => (
+                <li class="available">
+                  <div class="path-card">
+                    <h4><a href={url(`aulas/${lesson.id}/`)}>{lesson.data.title}</a></h4>
+                    <p class="meta">Cerca de {lesson.data.minutes} minutos</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </>
+        ))}
+      </section>
+    ))}
+  </div>
+</Layout>

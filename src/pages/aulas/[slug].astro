@@ -1,0 +1,153 @@
+---
+import { render } from 'astro:content';
+import AreaIcon from '../../components/AreaIcon.astro';
+import Quiz from '../../components/Quiz.astro';
+import SkillList from '../../components/SkillList.astro';
+import Worksheet from '../../components/Worksheet.astro';
+import Layout from '../../layouts/Layout.astro';
+import { areas } from '../../lib/areas';
+import { levelLabel } from '../../lib/levels';
+import { schoolYearName, schoolYearSlug } from '../../lib/school-years';
+import { getPublishedLessons } from '../../lib/lessons';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const lessons = await getPublishedLessons();
+  return lessons.map((lesson) => ({
+    params: { slug: lesson.id },
+    props: {
+      lesson,
+      // The list is already in reading order (level, then order).
+      nextInArea: lessons.slice(lessons.indexOf(lesson) + 1).find((other) => other.data.area === lesson.data.area),
+    },
+  }));
+}
+
+const { lesson, nextInArea } = Astro.props;
+const { title, seoTitle, description, level, years, minutes, exercises, passage, related, skills } = lesson.data;
+const published = await getPublishedLessons();
+const relatedLessons = related.map((id) => {
+  const found = published.find((other) => other.id === id);
+  if (!found) throw new Error(`${lesson.id}: related lesson "${id}" does not exist or is a draft`);
+  return found;
+});
+const explicitNext = lesson.data.next;
+const next =
+  explicitNext === undefined
+    ? nextInArea
+    : explicitNext === null
+      ? undefined
+      : published.find((other) => other.id === explicitNext);
+if (explicitNext && !next) throw new Error(`${lesson.id}: next lesson "${explicitNext}" does not exist or is a draft`);
+const area = areas.find((item) => item.id === lesson.data.area)!;
+const { Content, headings } = await render(lesson);
+const sections = [
+  ...headings.filter((heading) => heading.depth === 2),
+  ...(exercises.length > 0 ? [{ slug: 'exercicios', text: 'Exercícios' }] : []),
+];
+---
+
+<Layout
+  section={area.id}
+  title={seoTitle ?? title}
+  description={description}
+  structuredData={{
+    '@context': 'https://schema.org',
+    '@type': 'LearningResource',
+    name: title,
+    description,
+    inLanguage: 'pt-BR',
+    educationalLevel: levelLabel(level),
+    timeRequired: `PT${minutes}M`,
+    isAccessibleForFree: true,
+    author: { '@type': 'Person', name: 'Fabrício Figueiredo', url: 'https://iamfabri.com/about/' },
+  }}
+  breadcrumbs={[
+    { name: 'Início', path: url() },
+    { name: area.title, path: url(`${area.id}/`) },
+    { name: title, path: url(`aulas/${lesson.id}/`) },
+  ]}
+>
+  <header class="page-header paper">
+    <div class="container">
+      <nav aria-label="Você está em">
+        <ol class="breadcrumb">
+          <li><a href={url()}>Início</a></li>
+          <li><a href={url(`${area.id}/`)}>{area.title}</a></li>
+          <li aria-current="page">{title}</li>
+        </ol>
+      </nav>
+      <div class="lesson-mark"><AreaIcon area={area.id} /></div>
+      <h1>{title}</h1>
+      <p class="lead">{description}</p>
+      <ul class="chips">
+        <li>{levelLabel(level)}</li>
+        {years.map((year) => <li><a href={url(`anos/${schoolYearSlug(year)}/`)}>{schoolYearName(year)}</a></li>)}
+        <li>Cerca de {minutes} minutos</li>
+        {exercises.length > 0 && <li>{exercises.length} exercícios</li>}
+      </ul>
+      {years.some((year) => year <= 2) && <p>Nesta idade a criança ainda está aprendendo a ler: faça as aulas junto com ela.</p>}
+    </div>
+  </header>
+
+  <div class="container lesson-layout">
+    <aside>
+      <details class="toc" open>
+        <summary>Nesta aula</summary>
+        <nav aria-label="Nesta aula">
+          <ol>
+            {sections.map((section) => <li><a href={`#${section.slug}`}>{section.text}</a></li>)}
+          </ol>
+        </nav>
+      </details>
+    </aside>
+
+    <article class="lesson">
+      <Content />
+      {exercises.length > 0 && (
+        <>
+          <Quiz exercises={exercises} passage={passage} />
+          <p class="actions print-actions"><button type="button" class="secondary" data-print hidden>Imprimir ficha com gabarito</button></p>
+          <Worksheet title={title} level={levelLabel(level)} exercises={exercises} passage={passage} />
+        </>
+      )}
+      <SkillList codes={skills} />
+      {relatedLessons.length > 0 && (
+        <aside class="related" aria-labelledby="relacionadas">
+          <h2 id="relacionadas">Aulas relacionadas</h2>
+          <ul>
+            {relatedLessons.map((other) => (
+              <li>
+                <a href={url(`aulas/${other.id}/`)}>{other.data.title}</a>
+                <span>{other.data.description}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+      <p class="next-step">
+        {next ? (
+          <a class="button" href={url(`aulas/${next.id}/`)}>Próxima aula: {next.data.title}</a>
+        ) : (
+          <a class="button secondary" href={url(`${area.id}/`)}>Voltar para {area.title}</a>
+        )}
+      </p>
+    </article>
+  </div>
+</Layout>
+
+<script>
+  const print = document.querySelector<HTMLButtonElement>('[data-print]');
+  const sheet = document.querySelector<HTMLElement>('[data-worksheet]');
+
+  if (print && sheet) {
+    print.hidden = false;
+    print.addEventListener('click', () => {
+      // At the top level of the page, the sheet can be printed with everything else left out.
+      document.body.append(sheet);
+      document.documentElement.classList.add('print-sheet');
+      window.print();
+    });
+    addEventListener('afterprint', () => document.documentElement.classList.remove('print-sheet'));
+  }
+</script>

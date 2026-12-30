@@ -1,0 +1,55 @@
+---
+import AreaIcon from '../../components/AreaIcon.astro';
+import Layout from '../../layouts/Layout.astro';
+import { areas, hasContent } from '../../lib/areas';
+import { getPublishedLessons } from '../../lib/lessons';
+import { levelLabel } from '../../lib/levels';
+import { url } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const lessons = await getPublishedLessons();
+  return areas
+    .filter((area) => hasContent(area.id, lessons))
+    .map((area) => ({ params: { area: area.id }, props: { area } }));
+}
+
+const { area } = Astro.props;
+const lessons = await getPublishedLessons(area.id);
+const groups = area.groups
+  .map((group) => ({ ...group, lessons: lessons.filter((lesson) => lesson.data.group === group.id) }))
+  .filter((group) => group.lessons.length > 0);
+---
+
+<Layout section={area.id} title={area.seoTitle} description={area.summary}>
+  <header class="page-header paper">
+    <div class="container narrow">
+      <AreaIcon area={area.id} />
+      <h1>{area.title}</h1>
+      <p class="lead">{area.summary}</p>
+    </div>
+  </header>
+
+  <div class="container narrow block path-groups">
+    {groups.length > 1 && (
+      <nav class="level-nav" aria-label="Ir para um assunto">
+        {groups.map((group) => <a href={`#${group.id}`}>{group.name}</a>)}
+      </nav>
+    )}
+    {groups.map((group) => (
+      <section aria-labelledby={group.id}>
+        <h2 id={group.id}>{group.name}</h2>
+        <ol class="path">
+          {group.lessons.map((lesson) => (
+            <li class="available">
+              <div class="path-card">
+                <h3><a href={url(`aulas/${lesson.id}/`)}>{lesson.data.title}</a></h3>
+                <p>{lesson.data.description}</p>
+                <p class="meta">{levelLabel(lesson.data.level)} · cerca de {lesson.data.minutes} minutos</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Layout>

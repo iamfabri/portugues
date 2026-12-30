@@ -1,0 +1,60 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { areas } from '../../lib/areas';
+import { getPublishedLessons } from '../../lib/lessons';
+import { schoolYearIds, schoolYearName, schoolYearSlug } from '../../lib/school-years';
+import { url } from '../../lib/url';
+
+const lessons = await getPublishedLessons();
+const list = new Intl.ListFormat('pt-BR');
+const stages = [
+  { id: 'iniciais', name: 'Anos iniciais (1º ao 5º)', ids: schoolYearIds.filter((id) => id <= 5) },
+  { id: 'finais', name: 'Anos finais (6º ao 9º)', ids: schoolYearIds.filter((id) => id >= 6 && id <= 9) },
+  { id: 'medio', name: 'Ensino médio', ids: schoolYearIds.filter((id) => id >= 10) },
+]
+  .map((stage) => ({
+    ...stage,
+    years: stage.ids
+      .map((id) => {
+        const own = lessons.filter((lesson) => lesson.data.years.includes(id));
+        const subjects = list.format(
+          areas.filter((area) => own.some((lesson) => lesson.data.area === area.id)).map((area) => area.title.toLowerCase()),
+        );
+        return { id, count: own.length, subjects: subjects.charAt(0).toUpperCase() + subjects.slice(1) };
+      })
+      .filter((year) => year.count > 0),
+  }))
+  .filter((stage) => stage.years.length > 0);
+---
+
+<Layout section="anos" title="Aulas de português por ano escolar" description="Escolha o seu ano escolar e veja as aulas de português com exercícios para ele.">
+  <header class="page-header paper">
+    <div class="container narrow">
+      <h1>Aulas por ano</h1>
+      <p class="lead">Escolha o ano escolar. A divisão se apoia na BNCC, no Currículo Referência de Minas Gerais e no costume das escolas. Cada escola e cada estado podem organizar os assuntos de outra maneira ou em outra ordem.</p>
+    </div>
+  </header>
+
+  <div class="container narrow block path-groups">
+    <nav class="level-nav" aria-label="Ir para uma etapa">
+      {stages.map((stage) => <a href={`#${stage.id}`}>{stage.name}</a>)}
+    </nav>
+    {stages.map((stage) => (
+      <section aria-labelledby={stage.id}>
+        <h2 id={stage.id}>{stage.name}</h2>
+        {/* The high school grades are numbered 1 to 3 again. */}
+        <ol class:list={['path', { 'path-restart': stage.id === 'medio' }]}>
+          {stage.years.map((year) => (
+            <li class="available">
+              <div class="path-card">
+                <h3><a href={url(`anos/${schoolYearSlug(year.id)}/`)}>{schoolYearName(year.id)}</a></h3>
+                <p>{year.subjects}</p>
+                <p class="meta">{year.count} {year.count === 1 ? 'aula' : 'aulas'}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</Layout>

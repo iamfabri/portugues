@@ -1,0 +1,19 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { areas, hasContent } from '../lib/areas';
+import { getPublishedLessons } from '../lib/lessons';
+import { url } from '../lib/url';
+
+const lessons = await getPublishedLessons();
+---
+
+<Layout noindex title="Página não encontrada" description="Esta página não existe. Volte ao início para ver as aulas de gramática, texto, redação e literatura.">
+  <div class="container narrow block prose">
+    <h1>Página não encontrada</h1>
+    <p>O endereço pode ter mudado ou ter sido digitado com algum erro. Por onde seguir:</p>
+    <ul>
+      {areas.filter((area) => hasContent(area.id, lessons)).map((area) => <li><a href={url(`${area.id}/`)}>{area.title}</a></li>)}
+    </ul>
+    <p><a href={url()}>Voltar para o início</a></p>
+  </div>
+</Layout>
